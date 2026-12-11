@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>Montagem do PC</title>
+<style>
+  :root {
+    --bg0: #03040b;
+    --bg1: #0a0f2a;
+    --glass: rgba(20, 24, 54, .55);
+    --glass-hi: rgba(30, 36, 78, .7);
+    --line: rgba(140, 150, 255, .14);
+    --line-hi: rgba(160, 140, 255, .45);
+    --text: #e9ebff;
+    --muted: #8e93c4;
+    --violet: #a78bfa;
+    --cyan: #67e8f9;
+    --pink: #f0abfc;
+    --ok: #5eead4;
+    --radius: 18px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: radial-gradient(1200px 700px at 80% -10%, #1b1850 0%, transparent 60%),
+                radial-gradient(900px 600px at -10% 110%, #0d2a4a 0%, transparent 60%),
+                linear-gradient(180deg, var(--bg1), var(--bg0));
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Céu ---------- */
+  #sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .moon {
+    position: fixed; top: 48px; right: 8vw; width: 90px; height: 90px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fffbe8, #e8e2c8 55%, #bfb79a);
+    box-shadow: 0 0 60px 18px rgba(255, 248, 210, .18), 0 0 160px 60px rgba(167, 139, 250, .12);
+    z-index: 0; pointer-events: none;
+    animation: float 9s ease-in-out infinite;
+  }
+  .moon::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 70% 60%, rgba(0,0,0,.08) 0 10%, transparent 11%),
+                radial-gradient(circle at 40% 70%, rgba(0,0,0,.07) 0 7%, transparent 8%),
+                radial-gradient(circle at 55% 30%, rgba(0,0,0,.06) 0 5%, transparent 6%);
+  }
+  .aurora {
+    position: fixed; z-index: 0; pointer-events: none; filter: blur(70px); opacity: .35;
+    border-radius: 50%; mix-blend-mode: screen;
+  }
+  .aurora.a1 { width: 520px; height: 260px; left: -120px; top: 20%; background: #6d28d9; animation: drift 18s ease-in-out infinite; }
+  .aurora.a2 { width: 460px; height: 240px; right: -140px; bottom: 10%; background: #0e7490; animation: drift 22s ease-in-out infinite reverse; }
+
+  @keyframes float { 50% { transform: translateY(-10px); } }
+  @keyframes drift { 50% { transform: translate(80px, -40px) scale(1.15); } }
+
+  /* ---------- Layout ---------- */
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 1020px; margin: 0 auto;
+    padding: 56px 20px 80px;
+  }
+  header { margin-bottom: 28px; }
+  h1 {
+    margin: 0; font-size: clamp(30px, 5vw, 44px); font-weight: 800; letter-spacing: -.02em;
+    background: linear-gradient(90deg, #fff 0%, var(--violet) 45%, var(--cyan) 90%);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 6s linear infinite, rise .9s var(--ease) both;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+  .sub { color: var(--muted); margin: 8px 0 0; animation: rise .9s .1s var(--ease) both; }
+
+  /* progresso */
+  .progress {
+    margin-top: 22px; display: flex; align-items: center; gap: 14px;
+    animation: rise .9s .2s var(--ease) both;
+  }
+  .bar { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,.06); overflow: hidden; }
+  .bar i {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--violet), var(--cyan));
+    box-shadow: 0 0 14px var(--cyan);
+    border-radius: inherit; transition: width .7s var(--ease);
+  }
+  .progress span { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Lista ---------- */
+  .list { display: flex; flex-direction: column; gap: 12px; }
+  .head, .row {
+    display: grid;
+    grid-template-columns: 150px 1.4fr 1fr 112px 150px 44px;
+    gap: 12px; align-items: center;
+  }
+  .head .c { text-align: center; }
+
+  /* quantidade */
+  .qty {
+    display: flex; align-items: center; height: 44px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(5, 7, 20, .55);
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .qty:focus-within { border-color: var(--violet); box-shadow: 0 0 0 4px rgba(167, 139, 250, .14); }
+  .qty button {
+    flex: none; width: 34px; height: 100%; padding: 0; border-radius: 11px;
+    background: transparent; color: var(--muted); font-size: 18px; font-weight: 600;
+  }
+  .qty button:hover { color: var(--cyan); background: rgba(103, 232, 249, .08); }
+  .qty button:disabled { opacity: .3; pointer-events: none; }
+  .qty input {
+    flex: 1; min-width: 0; height: 100%; padding: 0; text-align: center;
+    border: none; background: none; box-shadow: none; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .qty input:focus { box-shadow: none; background: none; }
+  .qty.pop input { animation: pop .3s var(--ease); }
+  @keyframes pop { 50% { transform: scale(1.3); color: var(--cyan); } }
+  .sub-price {
+    display: block; margin-top: 4px; text-align: right; font-size: 12px; color: var(--muted);
+    max-height: 0; opacity: 0; overflow: hidden; transition: all .35s var(--ease);
+  }
+  .sub-price.show { max-height: 20px; opacity: 1; }
+  .head {
+    padding: 0 18px 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); animation: rise .9s .25s var(--ease) both;
+  }
+  .row {
+    position: relative; padding: 14px 18px; border-radius: var(--radius);
+    background: var(--glass); border: 1px solid var(--line);
+    backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+    opacity: 0; transform: translateY(18px) scale(.98);
+    animation: rise .8s var(--ease) forwards;
+    transition: border-color .35s, background .35s, box-shadow .35s, transform .35s var(--ease);
+  }
+  .row:hover { border-color: var(--line-hi); background: var(--glass-hi); }
+  .row:focus-within {
+    border-color: var(--line-hi);
+    box-shadow: 0 0 0 1px rgba(167,139,250,.25), 0 10px 40px -10px rgba(124, 58, 237, .45);
+    transform: translateY(-2px);
+  }
+  .row::before {           /* faixa lateral quando preenchida */
+    content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 3px;
+    background: linear-gradient(var(--violet), var(--cyan));
+    box-shadow: 0 0 12px var(--cyan);
+    transform: scaleY(0); transition: transform .5s var(--ease);
+  }
+  .row.filled::before { transform: scaleY(1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .cat { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+  .num {
+    width: 34px; height: 34px; flex: none; border-radius: 11px;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700;
+    color: var(--violet); background: rgba(167,139,250,.1); border: 1px solid rgba(167,139,250,.25);
+    transition: all .4s var(--ease);
+  }
+  .row.filled .num {
+    color: #0a0f2a; background: linear-gradient(135deg, var(--violet), var(--cyan)); border-color: transparent;
+    box-shadow: 0 0 18px rgba(103, 232, 249, .45);
+  }
+
+  .field { position: relative; }
+  .field label { display: none; }
+  input {
+    width: 100%; padding: 11px 13px; border-radius: 12px; font-size: 15px; font-family: inherit;
+    border: 1px solid var(--line); background: rgba(5, 7, 20, .55); color: var(--text);
+    outline: none; transition: border-color .25s, box-shadow .25s, background .25s;
+  }
+  input::placeholder { color: #565b8a; }
+  input:focus {
+    border-color: var(--violet); background: rgba(8, 10, 30, .8);
+    box-shadow: 0 0 0 4px rgba(167, 139, 250, .14);
+  }
+  .price input { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .price::before {
+    content: "R$"; position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    font-size: 13px; color: var(--muted); pointer-events: none;
+  }
+
+  .open {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    border: 1px solid var(--line); color: var(--muted); text-decoration: none;
+    transition: all .3s var(--ease);
+  }
+  .open svg { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+  .open:hover { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 16px rgba(103,232,249,.3); }
+  .open:hover svg { transform: translate(2px, -2px); }
+  .open.off { opacity: .25; pointer-events: none; }
+
+  /* ---------- Rodapé ---------- */
+  .footer {
+    margin-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    animation: rise .9s .8s var(--ease) both;
+  }
+  .total {
+    padding: 18px 26px; border-radius: var(--radius); background: var(--glass);
+    border: 1px solid rgba(103, 232, 249, .3);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 0 50px -12px rgba(103, 232, 249, .35);
+  }
+  .total small { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .total strong {
+    display: inline-block; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums;
+    color: var(--cyan); text-shadow: 0 0 22px rgba(103, 232, 249, .55);
+  }
+  .total strong.bump { animation: bump .45s var(--ease); }
+  @keyframes bump { 40% { transform: scale(1.07); text-shadow: 0 0 36px rgba(103,232,249,.9); } }
+
+  .actions { display: flex; gap: 10px; }
+  button {
+    position: relative; overflow: hidden; font-family: inherit;
+    padding: 14px 22px; border-radius: 14px; border: none; cursor: pointer;
+    font-size: 15px; font-weight: 700; transition: transform .25s var(--ease), box-shadow .3s, color .3s, border-color .3s;
+  }
+  button:active { transform: scale(.96); }
+  .primary {
+    color: #0a0f2a;
+    background: linear-gradient(135deg, var(--violet), var(--cyan));
+    box-shadow: 0 8px 30px -8px rgba(167, 139, 250, .7);
+  }
+  .primary:hover { transform: translateY(-2px); box-shadow: 0 14px 40px -8px rgba(103, 232, 249, .7); }
+  .primary::after {           /* brilho passando */
+    content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+    transform: skewX(-20deg); animation: sweep 3.8s ease-in-out infinite;
+  }
+  @keyframes sweep { 0%, 60% { left: -60%; } 100% { left: 140%; } }
+  .ghost { color: var(--muted); background: transparent; border: 1px solid var(--line); }
+  .ghost:hover { color: var(--pink); border-color: var(--pink); }
+  .btn-ic { display: inline-flex; align-items: center; gap: 8px; }
+  .btn-ic svg { width: 18px; height: 18px; }
+
+  .ripple {
+    position: absolute; border-radius: 50%; transform: scale(0); pointer-events: none;
+    background: rgba(255,255,255,.45); animation: ripple .6s ease-out forwards;
+  }
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+  .row.out { animation: out .45s var(--ease) forwards; }
+  @keyframes out { 40% { transform: translateX(8px); } 100% { opacity: .35; transform: none; } }
+
+  /* toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; z-index: 50;
+    transform: translate(-50%, 30px); opacity: 0;
+    padding: 12px 20px; border-radius: 14px; font-weight: 600; font-size: 14px;
+    background: rgba(15, 20, 50, .9); border: 1px solid rgba(94, 234, 212, .4); color: var(--ok);
+    backdrop-filter: blur(12px); box-shadow: 0 10px 40px -10px rgba(94, 234, 212, .5);
+    transition: all .45s var(--ease); pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 760px) {
+    .moon { width: 58px; height: 58px; top: 26px; right: 22px; }
+    .wrap { padding: 34px 14px 150px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+    header { padding-right: 70px; }
+    .head { display: none; }
+    .row {
+      grid-template-columns: 124px 1fr 42px;
+      grid-template-areas: "cat cat cat" "name name name" "link link link" "qty price open";
+      gap: 10px; padding: 16px; align-items: start;
+    }
+    .qtyc { grid-area: qty; }
+    .qty { height: 48px; }
+    .qty button { width: 40px; font-size: 20px; }
+    .open { height: 48px; }
+    .sub-price { text-align: left; }
+    .row:focus-within { transform: none; }
+    .cat { grid-area: cat; font-size: 16px; }
+    .name { grid-area: name; } .link { grid-area: link; } .pricec { grid-area: price; } .open { grid-area: open; }
+    input { font-size: 16px; padding: 12px 14px; } /* evita zoom no iOS */
+    .price input { text-align: left; padding-left: 40px; }
+
+    .footer {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0;
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, rgba(5,6,18,.35), rgba(5,6,18,.92) 35%);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
+      flex-direction: column; align-items: stretch; gap: 10px;
+      animation: slideup .8s .6s var(--ease) both;
+    }
+    @keyframes slideup { from { transform: translateY(100%); } }
+    .total {
+      padding: 0; background: none; border: none; box-shadow: none; backdrop-filter: none;
+      display: flex; align-items: baseline; justify-content: space-between;
+    }
+    .total strong { font-size: 26px; }
+    .actions { display: grid; grid-template-columns: auto 1fr; }
+    .actions button { padding: 13px 16px; }
+    .ghost .lbl { display: none; }
+    .primary { justify-content: center; }
+    .toast { bottom: calc(150px + env(safe-area-inset-bottom)); width: max-content; max-width: 90vw; }
+  }
+  @media (min-width: 761px) and (max-width: 900px) {
+    .head, .row { grid-template-columns: 120px 1.3fr 1fr 104px 124px 42px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .row { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="aurora a1"></div>
+<div class="aurora a2"></div>
+<div class="moon"></div>
+
+<div class="wrap">
+  <header>
+    <h1>Montagem do PC</h1>
+    <p class="sub">Preencha as peças, o link e o preço. Tudo fica salvo neste navegador.</p>
+    <div class="progress">
+      <div class="bar"><i id="bar"></i></div>
+      <span id="count">0 de 6 peças</span>
+    </div>
+  </header>
+
+  <div class="list" id="list">
+    <div class="head"><div>Peça</div><div>Produto</div><div>Link</div><div class="c">Qtd</div><div>Preço un.</div><div></div></div>
+  </div>
+
+  <div class="footer">
+    <div class="total">
+      <small>Valor total</small>
+      <strong id="total">R$ 0,00</strong>
+    </div>
+    <div class="actions">
+      <button class="ghost btn-ic" id="clear" title="Limpar tudo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+        <span class="lbl">Limpar</span>
+      </button>
+      <button class="primary btn-ic" id="jpeg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
+        Gerar JPEG
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const PARTS = [
+    { id: "gpu",  label: "GPU" },
+    { id: "cpu",  label: "CPU" },
+    { id: "mobo", label: "Placa-mãe" },
+    { id: "ram",  label: "Memória RAM" },
+    { id: "ssd",  label: "SSD" },
+    { id: "psu",  label: "Fonte" },
+  ];
+  const KEY = "montagem-pc-v1";
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { data = {}; }
+
+  // Aceita "1.234,56", "1234,56", "1234.56", "R$ 1.234"
+  function parsePrice(str) {
+    if (!str) return 0;
+    let s = String(str).replace(/[^\d.,]/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if ((s.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(s)) s = s.replace(/\./g, "");
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function validUrl(u) {
+    try { const x = new URL(u); return x.protocol === "http:" || x.protocol === "https:"; }
+    catch { return false; }
+  }
+
+  // ---------- Monta as linhas ----------
+  const list = document.getElementById("list");
+  const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+
+  PARTS.forEach((p, i) => {
+    const d = data[p.id] || {};
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.id = p.id;
+    row.style.animationDelay = (0.3 + i * 0.08) + "s";
+    row.innerHTML = `
+      <div class="cat"><span class="num">${String(i + 1).padStart(2, "0")}</span>${p.label}</div>
+      <div class="field name"><input data-f="name" placeholder="Nome do produto" aria-label="${p.label}: nome do produto"></div>
+      <div class="field link"><input data-f="link" type="url" placeholder="https://..." aria-label="${p.label}: link"></div>
+      <div class="qtyc"><div class="qty">
+        <button type="button" data-step="-1" aria-label="Diminuir quantidade">−</button>
+        <input data-f="qty" inputmode="numeric" aria-label="${p.label}: quantidade">
+        <button type="button" data-step="1" aria-label="Aumentar quantidade">+</button>
+      </div></div>
+      <div class="pricec">
+        <div class="field price"><input data-f="price" placeholder="0,00" inputmode="decimal" aria-label="${p.label}: preço unitário"></div>
+        <span class="sub-price"></span>
+      </div>
+      <a class="open off" target="_blank" rel="noopener" title="Abrir link">${ARROW}</a>`;
+    row.querySelectorAll("input").forEach(inp => {
+      inp.value = inp.dataset.f === "qty" ? qtyOf(p.id) : (d[inp.dataset.f] || "");
+      inp.addEventListener("input", () => {
+        data[p.id] = data[p.id] || {};
+        if (inp.dataset.f === "qty") {
+          inp.value = inp.value.replace(/\D/g, "").slice(0, 3);
+          data[p.id].qty = inp.value;
+        } else {
+          data[p.id][inp.dataset.f] = inp.value;
+        }
+        save(); update();
+      });
+    });
+    const qInput = row.querySelector('[data-f="qty"]');
+    qInput.addEventListener("blur", () => setQty(p.id, qtyOf(p.id), row));
+    row.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => {
+      setQty(p.id, qtyOf(p.id) + Number(b.dataset.step), row);
+    }));
+    list.appendChild(row);
+  });
+
+  function qtyOf(id) {
+    const n = parseInt((data[id] || {}).qty, 10);
+    return isNaN(n) || n < 1 ? 1 : n;
+  }
+  function setQty(id, n, row) {
+    n = Math.max(1, Math.min(999, n));
+    data[id] = data[id] || {};
+    const changed = String(n) !== String(data[id].qty || 1);
+    data[id].qty = String(n);
+    row.querySelector('[data-f="qty"]').value = n;
+    if (changed) {
+      const q = row.querySelector(".qty");
+      q.classList.remove("pop"); void q.offsetWidth; q.classList.add("pop");
+    }
+    save(); update();
+  }
+
+  list.addEventListener("focusout", e => {
+    if (e.target.dataset.f !== "price" || !e.target.value.trim()) return;
+    const n = parsePrice(e.target.value);
+    e.target.value = n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    data[e.target.closest(".row").dataset.id].price = e.target.value;
+    save();
+  });
+
+  function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+  const lineTotal = id => parsePrice((data[id] || {}).price) * qtyOf(id);
+  const total = () => PARTS.reduce((s, p) => s + lineTotal(p.id), 0);
+
+  // ---------- Total animado ----------
+  const totalEl = document.getElementById("total");
+  let shown = 0, target = 0, raf = null;
+  function animateTotal(to) {
+    if (to === target) return;
+    const from = shown; target = to;
+    if (reduceMotion) { shown = to; totalEl.textContent = brl.format(to); return; }
+    const start = performance.now(), dur = 650;
+    cancelAnimationFrame(raf);
+    totalEl.classList.remove("bump"); void totalEl.offsetWidth; totalEl.classList.add("bump");
+    (function step(t) {
+      const k = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - k, 4);
+      shown = from + (to - from) * e;
+      totalEl.textContent = brl.format(shown);
+      if (k < 1) raf = requestAnimationFrame(step);
+    })(start);
+  }
+
+  function update() {
+    let filled = 0;
+    list.querySelectorAll(".row").forEach(row => {
+      const d = data[row.dataset.id] || {};
+      const ok = !!(d.name && d.name.trim() && parsePrice(d.price) > 0);
+      row.classList.toggle("filled", ok);
+      if (ok) filled++;
+      const a = row.querySelector(".open");
+      const q = qtyOf(row.dataset.id), sp = row.querySelector(".sub-price");
+      row.querySelector('[data-step="-1"]').disabled = q <= 1;
+      if (q > 1 && parsePrice(d.price) > 0) {
+        sp.textContent = `${q}× = ${brl.format(lineTotal(row.dataset.id))}`;
+        sp.classList.add("show");
+      } else sp.classList.remove("show");
+      if (validUrl(d.link)) { a.href = d.link; a.classList.remove("off"); }
+      else { a.removeAttribute("href"); a.classList.add("off"); }
+    });
+    document.getElementById("bar").style.width = (filled / PARTS.length * 100) + "%";
+    document.getElementById("count").textContent = `${filled} de ${PARTS.length} peças`;
+    animateTotal(total());
+  }
+
+  // ---------- Botões ----------
+  document.querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => {
+    const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height);
+    const span = document.createElement("span");
+    span.className = "ripple";
+    span.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+    b.appendChild(span);
+    setTimeout(() => span.remove(), 650);
+  }));
+
+  let toastT;
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  document.getElementById("clear").addEventListener("click", () => {
+    if (!confirm("Apagar todas as peças?")) return;
+    data = {}; save();
+    list.querySelectorAll(".row").forEach((row, i) => {
+      setTimeout(() => {
+        row.classList.add("out");
+        row.querySelectorAll("input").forEach(inp => inp.value = inp.dataset.f === "qty" ? 1 : "");
+        setTimeout(() => { row.classList.remove("out"); row.style.opacity = 1; }, 460);
+      }, i * 60);
+    });
+    setTimeout(update, PARTS.length * 60);
+    toast("Lista limpa");
+  });
+
+  // ---------- Céu estrelado ----------
+  (function sky() {
+    const c = document.getElementById("sky"), ctx = c.getContext("2d");
+    let stars = [], shooting = null, W, H, dpr;
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(W * H / 4500);
+      stars = Array.from({ length: n }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.2 + .2, p: Math.random() * Math.PI * 2, s: Math.random() * .02 + .005,
+        hue: Math.random() < .2 ? 260 : (Math.random() < .3 ? 190 : 0)
+      }));
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        s.p += s.s;
+        const a = .35 + Math.sin(s.p) * .35 + .3;
+        ctx.fillStyle = s.hue ? `hsla(${s.hue},90%,85%,${a})` : `rgba(255,255,255,${a})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (!shooting && Math.random() < .004) {
+        shooting = { x: Math.random() * W * .7 + W * .3, y: Math.random() * H * .3, l: 0, v: 9 + Math.random() * 6 };
+      }
+      if (shooting) {
+        const s = shooting; s.l += 1;
+        const x = s.x - s.l * s.v, y = s.y + s.l * s.v * .45;
+        const g = ctx.createLinearGradient(x, y, x + 90, y - 40);
+        g.addColorStop(0, `rgba(255,255,255,${Math.max(0, 1 - s.l / 50)})`); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 90, y - 40); ctx.stroke();
+        if (s.l > 50) shooting = null;
+      }
+      if (!reduceMotion) requestAnimationFrame(draw);
+    }
+    addEventListener("resize", resize);
+    resize(); draw();
+  })();
+
+  // ---------- JPEG ----------
+  function fitText(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    while (text.length > 1 && ctx.measureText(text + "…").width > maxW) text = text.slice(0, -1);
+    return text + "…";
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  document.getElementById("jpeg").addEventListener("click", () => {
+    const W = 1200, pad = 60, rowH = 100, headH = 190, footH = 190;
+    const H = headH + PARTS.length * rowH + footH;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+    const font = '"Segoe UI", system-ui, sans-serif';
+
+    // fundo noturno
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0a0f2a"); bg.addColorStop(1, "#03040b");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W * .85, 0, 0, W * .85, 0, 700);
+    glow.addColorStop(0, "rgba(90,70,200,.45)"); glow.addColorStop(1, "rgba(90,70,200,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 220; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * .7 + .1})`;
+      ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, Math.random() * 1.3 + .2, 0, Math.PI * 2); ctx.fill();
+    }
+    // lua
+    ctx.save();
+    ctx.shadowColor = "rgba(255,248,210,.5)"; ctx.shadowBlur = 60;
+    const mg = ctx.createRadialGradient(W - 150, 85, 5, W - 140, 95, 48);
+    mg.addColorStop(0, "#fffbe8"); mg.addColorStop(1, "#c9c1a2");
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(W - 140, 95, 46, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // título
+    const tg = ctx.createLinearGradient(pad, 0, pad + 460, 0);
+    tg.addColorStop(0, "#ffffff"); tg.addColorStop(.5, "#a78bfa"); tg.addColorStop(1, "#67e8f9");
+    ctx.fillStyle = tg; ctx.font = `800 52px ${font}`;
+    ctx.fillText("Montagem do PC", pad, 105);
+    ctx.fillStyle = "#8e93c4"; ctx.font = `400 22px ${font}`;
+    ctx.fillText(new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }), pad, 145);
+
+    PARTS.forEach((p, i) => {
+      const d = data[p.id] || {};
+      const y = headH + i * rowH, h = rowH - 16, mid = y + h / 2;
+      roundRect(ctx, pad, y, W - pad * 2, h, 18);
+      ctx.fillStyle = "rgba(20,24,54,.75)"; ctx.fill();
+      ctx.strokeStyle = "rgba(140,150,255,.2)"; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.textBaseline = "middle";
+      // número
+      roundRect(ctx, pad + 22, mid - 20, 40, 40, 12);
+      const ng = ctx.createLinearGradient(pad + 22, mid - 20, pad + 62, mid + 20);
+      ng.addColorStop(0, "#a78bfa"); ng.addColorStop(1, "#67e8f9");
+      ctx.fillStyle = ng; ctx.fill();
+      ctx.fillStyle = "#0a0f2a"; ctx.font = `700 17px ${font}`;
+      const nt = String(i + 1).padStart(2, "0");
+      ctx.fillText(nt, pad + 42 - ctx.measureText(nt).width / 2, mid + 1);
+
+      ctx.fillStyle = "#c4b5fd"; ctx.font = `600 22px ${font}`;
+      ctx.fillText(p.label, pad + 80, mid);
+
+      const q = qtyOf(p.id), has = parsePrice(d.price) > 0;
+      const priceTxt = has ? brl.format(lineTotal(p.id)) : "—";
+      ctx.font = `700 26px ${font}`;
+      let pw = ctx.measureText(priceTxt).width;
+      ctx.fillStyle = "#e9ebff";
+      if (has && q > 1) {
+        ctx.fillText(priceTxt, W - pad - 28 - pw, mid - 11);
+        ctx.font = `400 16px ${font}`; ctx.fillStyle = "#8e93c4";
+        const unit = `${q} × ${brl.format(parsePrice(d.price))}`;
+        const uw = ctx.measureText(unit).width;
+        ctx.fillText(unit, W - pad - 28 - uw, mid + 17);
+        pw = Math.max(pw, uw);
+      } else {
+        ctx.fillText(priceTxt, W - pad - 28 - pw, mid);
+      }
+
+      let nameX = pad + 250;
+      if (q > 1) {
+        const qt = `${q}×`;
+        ctx.font = `700 24px ${font}`; ctx.fillStyle = "#67e8f9";
+        ctx.fillText(qt, nameX, mid);
+        nameX += ctx.measureText(qt).width + 12;
+      }
+      ctx.font = `400 24px ${font}`;
+      ctx.fillStyle = d.name ? "#e9ebff" : "#565b8a";
+      const maxW = W - pad - 28 - pw - 30 - nameX;
+      ctx.fillText(fitText(ctx, d.name || "Não definido", maxW), nameX, mid);
+      ctx.textBaseline = "alphabetic";
+    });
+
+    // total
+    const ty = headH + PARTS.length * rowH + 24;
+    ctx.save();
+    ctx.shadowColor = "rgba(103,232,249,.45)"; ctx.shadowBlur = 40;
+    roundRect(ctx, pad, ty, W - pad * 2, 120, 22);
+    ctx.fillStyle = "rgba(12,30,50,.9)"; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(103,232,249,.55)"; ctx.lineWidth = 2;
+    roundRect(ctx, pad, ty, W - pad * 2, 120, 22); ctx.stroke();
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#8e93c4"; ctx.font = `600 24px ${font}`;
+    ctx.fillText("VALOR TOTAL", pad + 34, ty + 60);
+    const tt = brl.format(total());
+    ctx.font = `800 52px ${font}`;
+    ctx.save(); ctx.shadowColor = "rgba(103,232,249,.8)"; ctx.shadowBlur = 24;
+    ctx.fillStyle = "#67e8f9";
+    ctx.fillText(tt, W - pad - 34 - ctx.measureText(tt).width, ty + 62);
+    ctx.restore();
+
+    const a = document.createElement("a");
+    a.download = "montagem-pc.jpg";
+    a.href = c.toDataURL("image/jpeg", 0.93);
+    a.click();
+    toast("Imagem gerada ✓");
+  });
+
+  update();
+</script>
+</body>
+</html>
