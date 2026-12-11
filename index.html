@@ -339,18 +339,27 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
   .toast.err { color: #fda4af; border-color: rgba(253, 164, 175, .45); box-shadow: 0 10px 40px -10px rgba(253, 164, 175, .5); }
   .actions { flex-wrap: wrap; justify-content: flex-end; }
+  .extra { display: contents; }          /* no computador, os botões ficam soltos na linha */
+  .hint, #more, .scrim { display: none; }
+  .btn-ic .lbl { white-space: nowrap; }
 
   /* ---------- Mobile ---------- */
   @media (max-width: 760px) {
-    .moon { width: 58px; height: 58px; top: 26px; right: 22px; }
-    .wrap { padding: 34px 14px 220px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-    header { padding-right: 70px; }
+    .moon { width: 44px; height: 44px; top: 22px; right: 18px; }
+    .wrap { padding: 28px 14px 130px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+    header { padding-right: 54px; margin-bottom: 20px; }
+    h1 { font-size: clamp(26px, 8vw, 34px); }
+    .sub { font-size: 14px; line-height: 1.45; }
+    .progress { margin-top: 16px; }
+    .list { gap: 10px; }
     .head { display: none; }
     .row {
-      grid-template-columns: 124px 1fr 42px;
+      grid-template-columns: 118px 1fr 48px;
       grid-template-areas: "cat cat cat" "name name name" "link link link" "qty price open";
-      gap: 10px; padding: 16px; align-items: start;
+      gap: 8px; padding: 14px; align-items: start;
     }
+    .row::after { display: none; }   /* luz do mouse não faz sentido no toque */
+    .num { width: 30px; height: 30px; font-size: 12px; border-radius: 10px; }
     .qtyc { grid-area: qty; }
     .qty { height: 48px; }
     .qty button { width: 40px; font-size: 20px; }
@@ -362,28 +371,74 @@
     input { font-size: 16px; padding: 12px 14px; } /* evita zoom no iOS */
     .price input { text-align: left; padding-left: 40px; }
 
+    /* barra de baixo em uma linha só: total | ⋯ | JPEG */
     .footer {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0;
-      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, rgba(5,6,18,.35), rgba(5,6,18,.92) 35%);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid var(--line);
-      flex-direction: column; align-items: stretch; gap: 10px;
-      animation: slideup .8s .6s var(--ease) both;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right));
+      background: linear-gradient(180deg, rgba(5,6,18,.45), rgba(5,6,18,.88));
+      backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-top: 1px solid rgba(255,255,255,.08);
+      flex-direction: row; align-items: center; gap: 10px;
+      animation: slideup .8s .6s var(--ease) backwards;
+      transition: transform .45s var(--ease);
     }
     @keyframes slideup { from { transform: translateY(100%); } }
+    /* enquanto digita, a barra se esconde para o teclado não tampar tudo */
+    body.typing .footer { transform: translateY(110%); }
     .total {
       padding: 0; background: none; border: none; box-shadow: none; backdrop-filter: none;
-      display: flex; align-items: baseline; justify-content: space-between;
+      display: flex; flex-direction: column; min-width: 0;
     }
-    .total strong { font-size: 26px; }
-    /* no celular: 5 botões pequenos em cima e o "Gerar JPEG" ocupando a linha de baixo */
-    .actions { display: grid; grid-template-columns: repeat(5, 1fr); }
-    .actions button { padding: 13px 8px; justify-content: center; }
-    .actions .primary { grid-column: 1 / -1; }
-    .ghost .lbl, #jsonIn .lbl { display: none; }
-    #txt svg, #pdf svg, #jsonOut svg { display: none; }  /* só o texto, para caber */
-    .toast { bottom: calc(210px + env(safe-area-inset-bottom)); width: max-content; max-width: 90vw; }
+    .total small { font-size: 10px; }
+    .total strong { font-size: clamp(19px, 6vw, 24px); white-space: nowrap; }
+    .actions { flex-wrap: nowrap; gap: 8px; margin-left: auto; }
+    .actions > button { height: 48px; padding: 0 16px; justify-content: center; }
+    #more { display: inline-flex; width: 48px; padding: 0; }
+    #more svg { width: 20px; height: 20px; }
+    .long { display: none; }
+    .toast { bottom: calc(86px + env(safe-area-inset-bottom)); width: max-content; max-width: 90vw; }
+
+    /* menu de vidro que sai do botão ⋯ */
+    .extra {
+      display: flex; flex-direction: column; gap: 4px;
+      position: absolute; right: 12px; bottom: calc(100% + 10px); width: min(300px, calc(100vw - 24px));
+      padding: 8px; border-radius: 22px;
+      background: rgba(22, 26, 58, .55);
+      backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 20px 60px -10px rgba(0,0,0,.7);
+      transform-origin: calc(100% - 90px) 100%;
+      opacity: 0; transform: translateY(12px) scale(.9); visibility: hidden; pointer-events: none;
+      transition: opacity .25s, transform .45s cubic-bezier(.32, 1.3, .5, 1), visibility 0s .45s;
+    }
+    body.sheet .extra {
+      opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+      transition: opacity .2s, transform .45s cubic-bezier(.32, 1.3, .5, 1), visibility 0s;
+    }
+    body.sheet #more { background: rgba(255,255,255,.2); }
+    .extra button {
+      display: grid; grid-template-columns: 38px 1fr; grid-template-areas: "ic lbl" "ic hint";
+      align-items: center; column-gap: 6px; text-align: left;
+      padding: 10px 12px; border-radius: 15px; font-size: 15px;
+      background: transparent; border: 1px solid transparent; box-shadow: none; text-shadow: none;
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+      color: var(--text);
+    }
+    .extra button::before { display: none; }
+    .extra button:hover, .extra button:active { background: rgba(255,255,255,.1); transform: none; box-shadow: none; }
+    .extra button svg { grid-area: ic; width: 20px; height: 20px; justify-self: center; color: var(--cyan); }
+    .extra .lbl { grid-area: lbl; }
+    .extra .hint { grid-area: hint; display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+    .extra #clear { order: 9; margin-top: 4px; border-top: 1px solid rgba(255,255,255,.08); border-radius: 0 0 15px 15px; }
+    .extra #clear svg, .extra #clear .lbl { color: #fda4af; }
+    /* fundo escurecido atrás do menu; toque fora fecha */
+    .scrim {
+      display: block; position: fixed; inset: 0; z-index: 15;
+      background: rgba(2, 3, 10, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      opacity: 0; pointer-events: none; transition: opacity .3s;
+    }
+    body.sheet .scrim { opacity: 1; pointer-events: auto; }
   }
   @media (min-width: 761px) and (max-width: 900px) {
     .head, .row { grid-template-columns: 120px 1.3fr 1fr 104px 124px 42px; }
@@ -415,36 +470,43 @@
     <div class="head"><div>Peça</div><div>Produto</div><div>Link</div><div class="c">Qtd</div><div>Preço un.</div><div></div></div>
   </div>
 
+  <div class="scrim" id="scrim"></div>  <!-- dentro do .wrap, para ficar entre as peças e a barra -->
   <div class="footer">
     <div class="total">
       <small>Valor total</small>
       <strong id="total">R$ 0,00</strong>
     </div>
     <div class="actions">
-      <button class="ghost btn-ic" id="clear" title="Limpar tudo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-        <span class="lbl">Limpar</span>
-      </button>
-      <button class="glass btn-ic" id="txt" title="Baixar lista em .txt">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-        TXT
-      </button>
-      <button class="glass btn-ic" id="pdf" title="Baixar lista em PDF">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6m0 0l-3-3m3 3l3-3"/></svg>
-        PDF
-      </button>
-      <button class="glass btn-ic" id="jsonOut" title="Exportar todos os dados em .json">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>
-        JSON
-      </button>
-      <button class="glass btn-ic" id="jsonIn" title="Importar dados de um .json">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5l5 5M4 21h16"/></svg>
-        <span class="lbl">Importar</span>
-      </button>
+      <!-- no computador estes botões ficam em linha; no celular viram um menu de vidro (botão ⋯) -->
+      <div class="extra" id="extra">
+        <button class="ghost btn-ic" id="clear" title="Limpar tudo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          <span class="lbl">Limpar</span><small class="hint">Apagar todas as peças</small>
+        </button>
+        <button class="glass btn-ic" id="txt" title="Baixar lista em .txt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          <span class="lbl">TXT</span><small class="hint">Lista em texto simples</small>
+        </button>
+        <button class="glass btn-ic" id="pdf" title="Baixar lista em PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6m0 0l-3-3m3 3l3-3"/></svg>
+          <span class="lbl">PDF</span><small class="hint">Lista com links clicáveis</small>
+        </button>
+        <button class="glass btn-ic" id="jsonOut" title="Exportar todos os dados em .json">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>
+          <span class="lbl">JSON</span><small class="hint">Backup de todos os dados</small>
+        </button>
+        <button class="glass btn-ic" id="jsonIn" title="Importar dados de um .json">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5l5 5M4 21h16"/></svg>
+          <span class="lbl">Importar</span><small class="hint">Carregar um backup .json</small>
+        </button>
+      </div>
       <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+      <button class="glass btn-ic" id="more" aria-label="Mais opções" aria-expanded="false" aria-controls="extra">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
       <button class="primary glass btn-ic" id="jpeg">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
-        Gerar JPEG
+        <span><span class="long">Gerar </span>JPEG</span>
       </button>
     </div>
   </div>
@@ -666,6 +728,39 @@
     b.appendChild(span);
     setTimeout(() => span.remove(), 650);
   }));
+
+  // ---------- Celular: menu ⋯ e barra que some ao digitar ----------
+  const isMobile = matchMedia("(max-width: 760px)");
+  const moreBtn = document.getElementById("more");
+  function setSheet(open) {
+    document.body.classList.toggle("sheet", open);
+    moreBtn.setAttribute("aria-expanded", open);
+  }
+  moreBtn.addEventListener("click", () => setSheet(!document.body.classList.contains("sheet")));
+  document.getElementById("scrim").addEventListener("click", () => setSheet(false));
+  addEventListener("keydown", e => { if (e.key === "Escape") setSheet(false); });
+  // ao escolher uma opção, o menu fecha
+  document.getElementById("extra").addEventListener("click", e => { if (e.target.closest("button")) setTimeout(() => setSheet(false), 120); });
+  isMobile.addEventListener("change", () => setSheet(false));
+
+  // "Enter" / "Próximo" do teclado do celular pula para o próximo campo
+  list.querySelectorAll("input").forEach((i, k, all) => i.setAttribute("enterkeyhint", k === all.length - 1 ? "done" : "next"));
+  list.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    const all = [...list.querySelectorAll("input")], i = all.indexOf(e.target);
+    if (all[i + 1]) all[i + 1].focus(); else e.target.blur();
+  });
+
+  let typingT;
+  list.addEventListener("focusin", e => {
+    if (!isMobile.matches || e.target.tagName !== "INPUT") return;
+    clearTimeout(typingT); document.body.classList.add("typing");
+  });
+  list.addEventListener("focusout", () => {
+    // espera um pouco: ao pular de um campo para outro, a barra não fica piscando
+    typingT = setTimeout(() => document.body.classList.remove("typing"), 150);
+  });
 
   // brilho do vidro acompanha o mouse
   document.querySelectorAll(".glass").forEach(b => b.addEventListener("pointermove", e => {
